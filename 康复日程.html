@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="康复日程">
+<title>康复日程</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1e222b; --line:#272c36;
+    --txt:#e8eaee; --dim:#8b93a1; --accent:#4ade80; --accent2:#22d3ee;
+    --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.5;overscroll-behavior-y:contain}
+  body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  header{position:sticky;top:0;z-index:9;background:rgba(15,17,21,.94);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+  .htop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.5px}
+  .phase{font-size:12px;color:var(--accent);border:1px solid rgba(74,222,128,.35);
+    background:rgba(74,222,128,.1);padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .datenav{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+  .datenav button{background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:8px 10px;font-size:14px;min-height:42px}
+  .dlabel{text-align:center;flex:1;font-size:13px;color:var(--dim);line-height:1.3}
+  .dlabel b{display:block;color:var(--txt);font-size:15px;font-weight:600}
+  #backToday{display:none;width:100%;margin-top:8px;background:rgba(34,211,238,.12);
+    border:1px solid rgba(34,211,238,.4);color:var(--accent2);border-radius:10px;
+    padding:8px;font-size:13px;min-height:40px}
+  .tabs{display:flex;gap:6px;padding:10px 16px 0}
+  .tabs button{flex:1;background:transparent;border:1px solid var(--line);color:var(--dim);
+    padding:10px 4px;border-radius:12px;font-size:13px;min-height:44px}
+  .tabs button.on{background:var(--card2);color:var(--txt);border-color:#3a4152;font-weight:600}
+  main{padding:14px 16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .card.done{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.05)}
+  .card.off{opacity:.42}
+  .chead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+  .ctime{font-size:15px;font-weight:600}
+  .cdur{font-size:12px;color:var(--dim);white-space:nowrap}
+  .cfreq{font-size:12px;color:var(--accent2);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+  .cfreq.skip{color:var(--warn)}
+  .cfreq .allbtn{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.35);
+    color:var(--accent);border-radius:8px;padding:3px 9px;font-size:12px;min-height:28px}
+  ul.items{list-style:none;margin:0;padding:0}
+  ul.items li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.045)}
+  ul.items li:first-child{border-top:none}
+  .box{width:24px;height:24px;min-width:24px;border-radius:7px;border:2px solid #3d4453;
+    display:flex;align-items:center;justify-content:center;transition:.15s}
+  li.ck .box{background:var(--accent);border-color:var(--accent)}
+  li.ck .box::after{content:"";width:6px;height:11px;border:solid #0f1115;border-width:0 2.5px 2.5px 0;
+    transform:rotate(45deg) translate(-1px,-1px)}
+  li.ck .nm{color:var(--dim);text-decoration:line-through}
+  .nm{flex:1;font-size:15px}
+  .dose{font-size:13px;color:var(--dim);text-align:right;max-width:45%}
+  .bar{height:6px;background:#252a34;border-radius:99px;overflow:hidden;margin:12px 0 4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:.3s}
+  .sum{font-size:13px;color:var(--dim);text-align:center}
+  .note{font-size:13px;color:var(--dim);background:var(--card);border:1px dashed var(--line);
+    border-radius:12px;padding:12px;margin-bottom:12px}
+  .note b{color:var(--warn)}
+  .note.info b{color:var(--accent2)}
+  .alert{border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.6}
+  .alert.bad{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.45);color:#fca5a5}
+  .alert.bad b{color:#fecaca}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.045)}
+  .row:first-child{border-top:none}
+  .row label{flex:1;font-size:15px}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1.2;height:28px;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#2a303c}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:var(--accent);margin-top:-10px;border:3px solid var(--card)}
+  .val{width:34px;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+  .seg{display:flex;gap:6px;flex:1.3}
+  .seg button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--dim);
+    padding:9px 4px;border-radius:10px;font-size:13px;min-height:40px}
+  .seg button.on{background:rgba(74,222,128,.15);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .btn{display:block;width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    padding:13px;border-radius:12px;font-size:15px;margin-top:10px;min-height:46px}
+  .btn.primary{background:rgba(74,222,128,.15);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .hist{font-size:13px;color:var(--dim);line-height:1.9}
+  .hist div{border-top:1px solid rgba(255,255,255,.045);padding:6px 0}
+  .hist div:first-child{border-top:none}
+  h2{font-size:14px;color:var(--dim);font-weight:600;margin:18px 0 8px;letter-spacing:.5px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.045);vertical-align:top}
+  td:last-child{text-align:right;color:var(--dim);font-size:13px;white-space:nowrap}
+  textarea{width:100%;min-height:110px;background:#12151b;color:var(--dim);border:1px solid var(--line);
+    border-radius:10px;padding:10px;font-size:12px;font-family:ui-monospace,Menlo,monospace;resize:vertical}
+  .diag{font-size:12px;color:var(--dim);line-height:1.9;font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+  .diag b{color:var(--txt);font-family:-apple-system,"PingFang SC",sans-serif}
+  footer{text-align:center;color:#5a6270;font-size:12px;padding:22px 16px 0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="htop">
+    <h1>足部 · 胫骨 康复日程</h1>
+    <span class="phase" id="phaseTag">阶段一</span>
+  </div>
+  <div class="datenav">
+    <button id="prev">‹ 前一天</button>
+    <div class="dlabel"><b id="dateTxt">—</b><span id="dayTxt">—</span></div>
+    <button id="next">后一天 ›</button>
+  </div>
+  <button id="backToday">回到今天</button>
+</header>
+
+<div class="tabs">
+  <button data-tab="today" class="on">今日</button>
+  <button data-tab="plan">全量计划</button>
+  <button data-tab="log">打卡 / 备份</button>
+</div>
+
+<main>
+  <section id="tab-today">
+    <div id="storageAlert"></div>
+    <div class="note info" id="todayNote"></div>
+    <div id="blocks"></div>
+    <div class="card">
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="sum" id="progressTxt">—</div>
+    </div>
+    <div class="note">
+      <b>三条规则</b><br>
+      1. 全程无痛：任何动作出现刺痛立即停。<br>
+      2. 不叠加：恢复日就是恢复日，别加练。<br>
+      3. 任何指标连续 2 天变差 → 退回上一阶段。
+    </div>
+  </section>
+
+  <section id="tab-plan" class="hidden">
+    <div class="note" id="planNote"></div>
+    <div id="planIntro"></div>
+    <div id="planRest"></div>
+  </section>
+
+  <section id="tab-log" class="hidden">
+    <div class="card">
+      <div class="row"><label>走路痛（0–10）</label>
+        <input type="range" id="pain" min="0" max="10" step="1" value="0"><span class="val" id="painV">0</span></div>
+      <div class="row"><label>按压痛范围（指）</label>
+        <input type="range" id="press" min="0" max="10" step="1" value="4"><span class="val" id="pressV">4</span></div>
+      <div class="row"><label>晨起第一步痛</label>
+        <div class="seg" id="morningSeg">
+          <button data-v="无">无</button><button data-v="轻">轻</button><button data-v="明显">明显</button>
+        </div></div>
+      <div class="row"><label>当天步行（分钟）</label>
+        <input type="range" id="walk" min="0" max="180" step="5" value="30"><span class="val" id="walkV">30</span></div>
+    </div>
+    <button class="btn primary" id="saveLog">保存今日打卡</button>
+    <button class="btn" id="copyLog">复制打卡摘要（发给我）</button>
+
+    <h2>最近 14 天</h2>
+    <div class="card hist" id="hist">暂无记录</div>
+
+    <h2>数据备份 / 迁移</h2>
+    <div class="note">
+      换了浏览器、换了打开方式、或加主屏幕后数据对不上时，用这里把记录**带过去**：
+      在能保存的环境里导出，在另一个环境里导入。
+    </div>
+    <button class="btn" id="exportBtn">导出备份（生成文本）</button>
+    <button class="btn" id="copyExport">复制备份文本</button>
+    <textarea id="backupArea" placeholder="点“导出备份”后，备份文本会出现在这里；把旧的备份粘进来再点“导入备份”即可恢复。"></textarea>
+    <button class="btn primary" id="importBtn">导入备份</button>
+    <div id="ioMsg" class="note hidden"></div>
+
+    <h2>存储自检（出问题时告诉我这几行）</h2>
+    <div class="card diag" id="diag"></div>
+  </section>
+</main>
+
+<footer>数据只存在本机 · 加到主屏幕后请用同一浏览器打开</footer>
+
+<script>
+(function(){
+  "use strict";
+  var START = "2026-11-27";
+  var P1_DAYS = 14;
+  var PREFIX = "rehab_";
+
+  /* ============ 存储层：localStorage → sessionStorage → 内存 ============ */
+  var store = (function(){
+    var mem = {}, mode = "memory", be = null;
+    try{
+      window.localStorage.setItem("__rehab_probe","1");
+      if(window.localStorage.getItem("__rehab_probe")==="1"){
+        window.localStorage.removeItem("__rehab_probe");
+        be = window.localStorage; mode = "local";
+      }
+    }catch(e){}
+    if(!be){
+      try{
+        window.sessionStorage.setItem("__rehab_probe","1");
+        if(window.sessionStorage.getItem("__rehab_probe")==="1"){
+          window.sessionStorage.removeItem("__rehab_probe");
+          be = window.sessionStorage; mode = "session";
+        }
+      }catch(e){}
+    }
+    function raw(k){ if(be){ try{ return be.getItem(PREFIX+k); }catch(e){ return null; } } return mem.hasOwnProperty(k)?mem[k]:null; }
+    function set(k,v){ if(be){ try{ be.setItem(PREFIX+k,v); return true; }catch(e){} } mem[k]=v; return false; }
+    function del(k){ if(be){ try{ be.removeItem(PREFIX+k); }catch(e){} } delete mem[k]; }
+    function keys(){ var out=[]; if(be){ try{ for(var i=0;i<be.length;i++){ var k=be.key(i); if(k && k.indexOf(PREFIX)===0) out.push(k.slice(PREFIX.length)); } }catch(e){} } else { out = Object.keys(mem); } return out; }
+    return { mode:mode, raw:raw, set:set, del:del, keys:keys };
+  })();
+
+  function load(k, def){
+    var v = store.raw(k);
+    if(v===null || v===undefined) return def;
+    try{ return JSON.parse(v); }catch(e){ return def; }
+  }
+  function save(k, v){ return store.set(k, JSON.stringify(v)); }
+
+  /* ============ 工具 ============ */
+  function iso(d){ var x=new Date(d.getTime()-d.getTimezoneOffset()*6e4); return x.toISOString().slice(0,10); }
+  function parseISO(s){ var p=s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+  function pad2(n){ return n<10?"0"+n:""+n; }
+  var WD = ["周日","周一","周二","周三","周四","周五","周六"];
+
+  var todayISO = iso(new Date());
+  var start = parseISO(START);
+  function dayIndex(d){ return Math.floor((parseISO(iso(d)) - start)/86400000); }
+  function phaseOf(d){ return dayIndex(d) < P1_DAYS ? 1 : 2; }
+
+  /* ============ 计划数据 ============ */
+  var BLOCKS_P1 = [
+    { id:"rehab", time:"每天 · 固定一次（建议晚饭后）", dur:"25 分钟 + 冰敷 10–15 分钟", freq:"每天", all:true, items:[
+      ["① 踝泵（热身）","20 次"],
+      ["② 足趾张开-并拢","10 次 × 2"],
+      ["③ 短足练习（趾不蜷）","5 秒 × 10"],
+      ["④ 大脚趾抗阻外展","10–12 次 × 2"],
+      ["⑤ 小腿等长（腿伸直，脚微下压）","20–30 秒 × 5"],
+      ["⑥ 提踵·离心（起 2 秒 / 顶点停 1 秒 / 落 3 秒）","15 次 × 3"],
+      ["⑦ 胫骨后肌弹力带勾脚","15 次 × 3 / 侧"],
+      ["⑧ 侧卧髋外展","15 次 × 2 / 侧"],
+      ["⑨ 蚌式开合","15 次 × 2 / 侧（做力量课当天可跳过）"],
+      ["⑩ 臀桥","12 次 × 2（做力量课当天可跳过）"],
+      ["⑪ 单腿平衡","30 秒 × 2 / 侧（左脚多练）"],
+      ["⑫ 小腿拉伸（直腿 + 屈膝）","30 秒 × 2 / 侧"],
+      ["⑬ 足底轻滚（避开前掌痛点与拇囊）","1–2 分钟 / 侧"],
+      ["⑭ 冰敷胫骨内侧 + 抬高患足","10–15 分钟（最后做）"]
+    ]},
+    { id:"strength", time:"周一 / 周四 · 20:00", dur:"30 分钟", freq:"周一 / 周四", days:[1,4], items:[
+      ["热身：臀桥","15 次"],
+      ["热身：蚌式开合","12 次 / 侧"],
+      ["热身：死虫","10 次 / 侧"],
+      ["保加利亚分腿蹲","10 次 × 3 / 侧"],
+      ["单腿罗马尼亚硬拉（可扶墙）","10 次 × 3 / 侧"],
+      ["侧向弓步（可加弹力带）","10 次 × 3 / 侧"],
+      ["平板支撑","40 秒 × 3"],
+      ["收尾：髋屈肌拉伸 + 小腿拉伸","45 秒 / 侧"]
+    ]},
+    { id:"eval", time:"周日 21:00 · 评估", dur:"2 分钟", freq:"周日", days:[0], items:[
+      ["记录按压痛范围（几指）",""],
+      ["记录走路痛 0–10",""],
+      ["记录下楼痛 0–10",""],
+      ["记录跳跃痛 0–10",""],
+      ["记录晨起第一步痛","无 / 轻 / 明显"] ]}
+  ];
+
+  var REHAB_P2 = { id:"rehab", time:"每天 · 固定一次", dur:"30 分钟 + 冰敷", freq:"每天", all:true, items:[
+    ["① 踝泵（热身）","20 次"],
+    ["② 短足练习 + 足趾张开","5 秒 × 10 / 10 次 × 2"],
+    ["③ 大脚趾抗阻外展","10–12 次 × 3"],
+    ["④ 小腿等长","30 秒 × 5"],
+    ["⑤ 单腿提踵·离心（扶墙，起 2 秒 / 落 3 秒）","10–15 次 × 3 / 侧"],
+    ["⑥ 屈膝提踵·离心（比目鱼肌）","12 次 × 3"],
+    ["⑦ 台阶下踏控制（慢降 3 秒）","8–10 次 × 3 / 侧"],
+    ["⑧ 胫骨后肌弹力带勾脚","15 次 × 3 / 侧"],
+    ["⑨ 单腿臀桥","10 次 × 3 / 侧"],
+    ["⑩ 单腿硬拉（轻负荷）","8 次 × 3 / 侧"],
+    ["⑪ 单腿平衡","30 秒 × 3 / 侧"],
+    ["⑫ 小腿拉伸 + 足底轻滚","各 1–2 分钟 / 侧"],
+    ["⑬ 冰敷（当天走路多时）","10 分钟（最后做）"]
+  ]};
+
+  function blocksFor(d){
+    var ph = phaseOf(d);
+    return BLOCKS_P1.map(function(b){ return (ph===2 && b.id==="rehab") ? REHAB_P2 : b; });
+  }
+  function activeOn(b,d){ var w=d.getDay(); return !!b.all || (b.days && b.days.indexOf(w)>=0); }
+
+  /* ============ 存储提示 ============ */
+  function renderStorageAlert(){
+    var host = document.getElementById("storageAlert");
+    if(store.mode === "local"){ host.innerHTML = ""; return; }
+    var proto = location.protocol;
+    host.innerHTML = '<div class="alert bad"><b>当前环境不能长期保存记录</b><br>' +
+      '检测到存储方式：' + (store.mode==="session" ? "会话存储（关掉就清空）" : "内存（关掉就清空）") +
+      '，打开方式：' + proto + '<br>' +
+      '原因通常是：用 <b>file:// 直接打开文件</b>、在 <b>微信 / QQ 内置浏览器</b>里打开、或者用了<b>无痕模式</b>。<br>' +
+      '解决：把文件放到 <b>http(s) 网址</b>下打开（同一浏览器），或继续使用，但请在「打卡 / 备份」页<b>导出备份</b>留底。</div>';
+  }
+
+  /* ============ 今日视图 ============ */
+  var cur = new Date();
+
+  function renderToday(){
+    var d = cur, ph = phaseOf(d), di = dayIndex(d);
+    document.getElementById("dateTxt").textContent = iso(d);
+    document.getElementById("dayTxt").textContent = WD[d.getDay()];
+    document.getElementById("phaseTag").textContent = ph===1 ? "阶段一 急性期" : "阶段二 力量期";
+    document.getElementById("backToday").style.display = (iso(d)===todayISO) ? "none" : "block";
+
+    var note = document.getElementById("todayNote");
+    if (di < 0){
+      note.innerHTML = "计划从 <b>"+START+"</b> 开始。今天可以先做：踝泵、小腿拉伸、冰敷。";
+    } else if (ph===1){
+      note.innerHTML = "阶段一第 "+(di+1)+"/"+P1_DAYS+" 天：目标是<b>减负 + 等长 + 冰敷</b>，不跑不跳；右脚步行减半。";
+    } else {
+      note.innerHTML = "阶段二第 "+(di-P1_DAYS+1)+" 天：目标转为<b>离心力量重建</b>；仍禁止跑跳，直到完全无痛。";
+    }
+
+    var state = load("chk_"+iso(d), {});
+    var wrap = document.getElementById("blocks");
+    wrap.innerHTML = "";
+    var total = 0, done = 0;
+
+    blocksFor(d).forEach(function(b){
+      var on = activeOn(b,d);
+      var arr = state[b.id] || [];
+      var card = document.createElement("div");
+      card.className = "card" + (on ? "" : " off");
+      if (on && b.items.length && b.items.every(function(_,i){ return arr[i]; })) card.classList.add("done");
+
+      var h = document.createElement("div");
+      h.className = "chead";
+      h.innerHTML = '<span class="ctime">'+b.time+'</span><span class="cdur">'+b.dur+'</span>';
+      card.appendChild(h);
+
+      var f = document.createElement("div");
+      f.className = "cfreq" + (on ? "" : " skip");
+      var fl = document.createElement("span");
+      fl.textContent = on ? b.freq : b.freq + "（今天不安排）";
+      f.appendChild(fl);
+      if (on){
+        var ab = document.createElement("button");
+        ab.className = "allbtn";
+        var allDone = arr.length && b.items.every(function(_,i){ return arr[i]; });
+        ab.textContent = allDone ? "取消全选" : "全部完成";
+        ab.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          var st = load("chk_"+iso(d), {});
+          st[b.id] = b.items.map(function(){ return !allDone; });
+          save("chk_"+iso(d), st);
+          renderToday();
+        });
+        f.appendChild(ab);
+      }
+      card.appendChild(f);
+
+      var ul = document.createElement("ul");
+      ul.className = "items";
+      b.items.forEach(function(it,i){
+        var li = document.createElement("li");
+        if (arr[i]) li.classList.add("ck");
+        li.innerHTML = '<span class="box"></span><span class="nm">'+it[0]+'</span><span class="dose">'+(it[1]||"")+'</span>';
+        li.addEventListener("click", function(){
+          if (!on) return;
+          var st = load("chk_"+iso(d), {});
+          st[b.id] = st[b.id] || [];
+          st[b.id][i] = !st[b.id][i];
+          save("chk_"+iso(d), st);
+          renderToday();
+        });
+        ul.appendChild(li);
+        if (on){ total++; if (arr[i]) done++; }
+      });
+      card.appendChild(ul);
+      wrap.appendChild(card);
+    });
+
+    document.getElementById("barFill").style.width = total ? Math.round(done/total*100)+"%" : "0%";
+    document.getElementById("progressTxt").textContent = total ? ("今日完成 " + done + " / " + total) : "今天没有安排的动作";
+  }
+
+  document.getElementById("prev").onclick = function(){ cur = addDays(cur,-1); renderToday(); loadLog(); };
+  document.getElementById("next").onclick = function(){ cur = addDays(cur,1); renderToday(); loadLog(); };
+  document.getElementById("backToday").onclick = function(){ cur = new Date(); renderToday(); loadLog(); };
+
+  /* ============ 全量计划 ============ */
+  function renderPlan(){
+    var ph = phaseOf(new Date());
+    document.getElementById("planNote").innerHTML =
+      "当前：<b>" + (ph===1?"阶段一（急性期）":"阶段二（力量重建期）") + "</b>　起始日 " + START +
+      "　阶段一 " + P1_DAYS + " 天，之后自动切换。";
+    var intro = document.getElementById("planIntro"), rest = document.getElementById("planRest");
+    intro.innerHTML = ""; rest.innerHTML = "";
+
+    function tbl(title, blocks, host){
+      var h = document.createElement("h2"); h.textContent = title; host.appendChild(h);
+      blocks.forEach(function(b){
+        var c = document.createElement("div"); c.className = "card";
+        c.innerHTML = '<div class="chead"><span class="ctime">'+b.time+'</span><span class="cdur">'+b.dur+'</span></div>' +
+          '<div class="cfreq">'+b.freq+'</div>';
+        var t = document.createElement("table");
+        b.items.forEach(function(it){
+          var tr = document.createElement("tr");
+          tr.innerHTML = "<td>"+it[0]+"</td><td>"+(it[1]||"")+"</td>";
+          t.appendChild(tr);
+        });
+        c.appendChild(t); host.appendChild(c);
+      });
+    }
+    tbl("阶段一 · 第 1–"+P1_DAYS+" 天（急性期）", BLOCKS_P1, intro);
+    tbl("阶段二 · 第 "+(P1_DAYS+1)+" 天起（力量重建期）",
+        [REHAB_P2, BLOCKS_P1.filter(function(b){return b.id==="strength";})[0]], rest);
+
+    var h2 = document.createElement("h2"); h2.textContent = "阶段三 · 回归门槛（全部满足才可跑）"; rest.appendChild(h2);
+    var c = document.createElement("div"); c.className = "card";
+    c.innerHTML = ["影像已排除应力性骨折 / 跖板撕裂 / 痛风活动期",
+      "连续 5 天无晨起第一步痛",
+      "按压第 1、2 跖骨及拇囊无痛",
+      "单腿提踵 20 次无痛",
+      "原地轻跳落地无痛",
+      "正常速度走路（含上下楼梯）前脚掌横折处不刺痛"]
+      .map(function(x){ return "☐ " + x; }).join("<br>");
+    rest.appendChild(c);
+
+    var h3 = document.createElement("h2"); h3.textContent = "红线（任何时候都别做）"; rest.appendChild(h3);
+    var c2 = document.createElement("div"); c2.className = "card";
+    c2.innerHTML = ["跑步、跳跃、爬坡、踮脚走",
+      "泡沫轴滚 / 筋膜枪打胫骨内侧缘（刺激骨膜）",
+      "箭步蹲、深蹲到底、提踵顶到最高点",
+      "窄头鞋 / 尖头鞋 / 软塌底鞋 / 碳板跑鞋",
+      "把大脚趾往上硬掰到极限的被动拉伸",
+      "急性红肿热痛期按摩、热敷"]
+      .map(function(x){ return "🚫 " + x; }).join("<br>");
+    rest.appendChild(c2);
+  }
+
+  /* ============ 打卡 ============ */
+  var curMorning = "";
+  function bindRange(id, vid){
+    var el = document.getElementById(id), v = document.getElementById(vid);
+    el.addEventListener("input", function(){ v.textContent = el.value; });
+  }
+  bindRange("pain","painV"); bindRange("press","pressV"); bindRange("walk","walkV");
+
+  Array.prototype.forEach.call(document.querySelectorAll("#morningSeg button"), function(b){
+    b.onclick = function(){
+      curMorning = b.dataset.v;
+      Array.prototype.forEach.call(document.querySelectorAll("#morningSeg button"), function(x){
+        x.classList.toggle("on", x===b);
+      });
+    };
+  });
+
+  function loadLog(){
+    var L = load("log_"+iso(cur), null);
+    var p = L ? L.pain : 0, pr = L ? L.press : 4, w = L ? L.walk : 30;
+    document.getElementById("pain").value = p;  document.getElementById("painV").textContent = p;
+    document.getElementById("press").value = pr; document.getElementById("pressV").textContent = pr;
+    document.getElementById("walk").value = w;  document.getElementById("walkV").textContent = w;
+    curMorning = L ? (L.morning || "") : "";
+    Array.prototype.forEach.call(document.querySelectorAll("#morningSeg button"), function(x){
+      x.classList.toggle("on", x.dataset.v === curMorning);
+    });
+  }
+
+  document.getElementById("saveLog").onclick = function(){
+    var ok = save("log_"+iso(cur), {
+      pain:+document.getElementById("pain").value,
+      press:+document.getElementById("press").value,
+      morning:curMorning || "未填",
+      walk:+document.getElementById("walk").value,
+      at:new Date().toISOString()
+    });
+    save("lastSaved", new Date().toISOString());
+    renderHist();
+    this.textContent = ok ? "已保存 ✓" : "已记下（本环境不持久）";
+    var self = this;
+    setTimeout(function(){ self.textContent = "保存今日打卡"; }, 1600);
+  };
+
+  document.getElementById("copyLog").onclick = function(){
+    var txt = "康复打卡 " + iso(cur) + "\n走路痛 " + document.getElementById("pain").value + "/10\n" +
+      "按压痛范围 " + document.getElementById("press").value + " 指\n晨起第一步痛 " + (curMorning||"未填") +
+      "\n步行 " + document.getElementById("walk").value + " 分钟";
+    copyText(txt, this, "复制打卡摘要（发给我）");
+  };
+
+  function copyText(txt, btn, restore){
+    function done(){ btn.textContent = "已复制 ✓"; setTimeout(function(){ btn.textContent = restore; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ window.prompt("手动复制：", txt); });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){ window.prompt("手动复制：", txt); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function renderHist(){
+    var host = document.getElementById("hist"), rows = [];
+    for (var i=0;i<14;i++){
+      var d = addDays(new Date(), -i), k = iso(d), L = load("log_"+k, null);
+      if (!L) continue;
+      rows.push("<div><b style='color:#e8eaee'>"+k+"</b> "+WD[d.getDay()] +
+        " · 走路痛 "+L.pain+" · 按压 "+L.press+" 指 · 晨起 "+(L.morning||"—")+" · 步行 "+L.walk+" 分</div>");
+    }
+    host.innerHTML = rows.length ? rows.join("") : "暂无记录";
+  }
+
+  /* ============ 备份 / 迁移 ============ */
+  function exportBackup(){
+    var data = {};
+    store.keys().forEach(function(k){ data[k] = store.raw(k); });
+    var payload = { v:1, exportedAt:new Date().toISOString(), data:data };
+    var txt;
+    try{ txt = "REHAB1:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); }
+    catch(e){ txt = JSON.stringify(payload); }
+    document.getElementById("backupArea").value = txt;
+    var m = document.getElementById("ioMsg");
+    m.classList.remove("hidden");
+    m.innerHTML = "已生成备份（" + (Object.keys(data).length) + " 条记录）。长按文本框可全选复制，或点上方“复制备份文本”。";
+  }
+  function importBackup(){
+    var txt = (document.getElementById("backupArea").value || "").trim();
+    var m = document.getElementById("ioMsg");
+    m.classList.remove("hidden");
+    if (!txt){ m.innerHTML = "文本框是空的：请先粘贴备份内容。"; return; }
+    var payload;
+    try{
+      if (txt.indexOf("REHAB1:")===0) payload = JSON.parse(decodeURIComponent(escape(atob(txt.slice(7)))));
+      else payload = JSON.parse(txt);
+    }catch(e){ m.innerHTML = "备份内容无法解析，请确认是完整的导出文本。"; return; }
+    if (!payload || !payload.data){ m.innerHTML = "备份格式不对，缺少 data 字段。"; return; }
+    var n = 0;
+    Object.keys(payload.data).forEach(function(k){
+      if (k === "lastSaved") return;
+      store.set(k, payload.data[k]); n++;
+    });
+    renderToday(); renderHist(); loadLog(); renderDiag();
+    m.innerHTML = "导入完成，共恢复 " + n + " 条记录。";
+  }
+
+  document.getElementById("exportBtn").onclick = function(){ exportBackup(); };
+  document.getElementById("copyExport").onclick = function(){
+    var ta = document.getElementById("backupArea");
+    if (!ta.value) exportBackup();
+    copyText(ta.value, this, "复制备份文本");
+  };
+  document.getElementById("importBtn").onclick = function(){ importBackup(); };
+
+  /* ============ 自检 ============ */
+  function renderDiag(){
+    var days = store.keys().filter(function(k){ return k.indexOf("chk_")===0; }).length;
+    var logs = store.keys().filter(function(k){ return k.indexOf("log_")===0; }).length;
+    var last = load("lastSaved", null);
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                     window.navigator.standalone === true;
+    document.getElementById("diag").innerHTML = [
+      "存储方式　<b>" + store.mode + "</b>（local=可靠持久 / session·memory=关闭即丢）",
+      "打开协议　<b>" + location.protocol + "</b>",
+      "独立窗口　<b>" + (standalone ? "是（已加到主屏幕）" : "否") + "</b>",
+      "浏览器　　<b>" + (navigator.userAgent.replace(/\s+/g," ").slice(0,60)) + "…</b>",
+      "已存勾选　<b>" + days + " 天</b>",
+      "已存打卡　<b>" + logs + " 天</b>",
+      "最后保存　<b>" + (last ? last.replace("T"," ").slice(0,19) : "无") + "</b>"
+    ].join("<br>");
+  }
+
+  /* ============ Tab ============ */
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function(b){
+    b.onclick = function(){
+      Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function(x){
+        x.classList.toggle("on", x===b);
+      });
+      ["today","plan","log"].forEach(function(t){
+        document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab);
+      });
+      if (b.dataset.tab === "log") renderDiag();
+      window.scrollTo({top:0});
+    };
+  });
+
+  /* ============ init ============ */
+  renderStorageAlert();
+  renderToday(); renderPlan(); loadLog(); renderHist(); renderDiag();
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "hidden"){ try{ save("lastSaved", new Date().toISOString()); }catch(e){} }
+  });
+})();
+</script>
+</body>
+</html>
