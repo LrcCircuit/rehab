@@ -118,6 +118,7 @@
   <button data-tab="today" class="on">今日</button>
   <button data-tab="plan">全量计划</button>
   <button data-tab="log">打卡 / 备份</button>
+  <button data-tab="docs">文档</button>
 </div>
 
 <main>
@@ -175,6 +176,16 @@
 
     <h2>存储自检（出问题时告诉我这几行）</h2>
     <div class="card diag" id="diag"></div>
+  </section>
+  <section id="tab-docs" class="hidden">
+    <h2>方案文档</h2>
+    <div class="card">
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/颈肩康复方案.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">颈肩康复方案</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">落枕 + 夹缝痛</span></div>
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/松解与恢复安排.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">松解与恢复安排</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">泡沫轴 + 一周恢复</span></div>
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/足部劳损康复方案.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">足部劳损康复方案</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">足底 / 胫骨 MTSS</span></div>
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/康复套餐-合并版.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">康复套餐（合并版）</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">每日动作 / 门槛</span></div>
+    </div>
+    <div class="note info">文档在 GitHub 上以排版形式打开（需联网）；打卡数据仍只存本机。</div>
   </section>
 </main>
 
@@ -607,7 +618,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function(x){
         x.classList.toggle("on", x===b);
       });
-      ["today","plan","log"].forEach(function(t){
+      ["today","plan","log","docs"].forEach(function(t){
         document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab);
       });
       if (b.dataset.tab === "log") renderDiag();
