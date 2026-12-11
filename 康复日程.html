@@ -185,6 +185,8 @@
   "use strict";
   var START = "2026-11-27";
   var P1_DAYS = 14;
+  var NECK_START = "2026-12-11";
+  var NECK_ACUTE_DAYS = 3;
   var PREFIX = "rehab_";
 
   /* ============ 存储层：localStorage → sessionStorage → 内存 ============ */
@@ -265,7 +267,18 @@
       ["记录走路痛 0–10",""],
       ["记录下楼痛 0–10",""],
       ["记录跳跃痛 0–10",""],
-      ["记录晨起第一步痛","无 / 轻 / 明显"] ]}
+      ["记录晨起第一步痛","无 / 轻 / 明显"] ]},
+    { id:"neck_acute", time:"颈肩 · 落枕急性期", dur:"10 分钟 + 热敷 10 分钟", freq:"每天（前 3 天）", range:[0,2], items:[
+      ["① 温热敷：后颈到肩膀上缘（不烫不红肿才用热）","10–15 分钟 × 2–3"],
+      ["② 坐位耸肩—沉肩节律（耸肩吸气 / 沉肩呼气）","10 次 × 3–4 组"],
+      ["③ 无痛范围主动点头（不进痛区，不甩头）","10 次 × 3–4 组"],
+      ["④ 等长收缩放松（转头最痛侧，2–3 成力 5 秒）","每侧 3 次 × 1–2"] ]},
+    { id:"neck", time:"颈肩 · 恢复期", dur:"15 分钟", freq:"每天", range:[3,null], items:[
+      ["① 坐姿收下巴（深颈屈肌，保持 5 秒）","10 次 × 2"],
+      ["② 肩胛后缩下沉（夹缝区发力，不耸肩）","10 次 × 2"],
+      ["③ 椅子胸椎伸展（只动胸椎段，不塌腰）","10 次 × 2"],
+      ["④ 门框胸小肌牵伸","30 秒 × 2 / 侧"],
+      ["⑤ 上斜方肌/肩胛提肌牵伸（固定肩，侧屈+微收下巴）","30 秒 × 2 / 侧"] ]}
   ];
 
   var REHAB_P2 = { id:"rehab", time:"每天 · 固定一次", dur:"30 分钟 + 冰敷", freq:"每天", all:true, items:[
@@ -288,7 +301,16 @@
     var ph = phaseOf(d);
     return BLOCKS_P1.map(function(b){ return (ph===2 && b.id==="rehab") ? REHAB_P2 : b; });
   }
-  function activeOn(b,d){ var w=d.getDay(); return !!b.all || (b.days && b.days.indexOf(w)>=0); }
+  function activeOn(b,d){
+    if (b.range){
+      var nstart = parseISO(NECK_START);
+      var off = Math.floor((parseISO(iso(d)) - nstart)/86400000);
+      if (off < b.range[0]) return false;
+      if (b.range[1] != null && off > b.range[1]) return false;
+      return true;
+    }
+    var w=d.getDay(); return !!b.all || (b.days && b.days.indexOf(w)>=0);
+  }
 
   /* ============ 存储提示 ============ */
   function renderStorageAlert(){
@@ -319,6 +341,13 @@
       note.innerHTML = "阶段一第 "+(di+1)+"/"+P1_DAYS+" 天：目标是<b>减负 + 等长 + 冰敷</b>，不跑不跳；右脚步行减半。";
     } else {
       note.innerHTML = "阶段二第 "+(di-P1_DAYS+1)+" 天：目标转为<b>离心力量重建</b>；仍禁止跑跳，直到完全无痛。";
+    }
+    var nstart = parseISO(NECK_START);
+    var ndi = Math.floor((parseISO(iso(d)) - nstart)/86400000);
+    if (ndi >= 0 && ndi < NECK_ACUTE_DAYS){
+      note.innerHTML += "<br>颈肩：落枕急性期第 "+(ndi+1)+"/"+NECK_ACUTE_DAYS+" 天——只做热敷/耸肩沉肩/无痛点头/等长收缩，停平板。";
+    } else if (ndi >= NECK_ACUTE_DAYS){
+      note.innerHTML += "<br>颈肩：恢复期第 "+(ndi-NECK_ACUTE_DAYS+1)+" 天——每天 15 分钟 5 动作，见「颈肩·恢复期」块。";
     }
 
     var state = load("chk_"+iso(d), {});
