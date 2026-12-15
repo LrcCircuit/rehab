@@ -34,7 +34,31 @@ Windows 侧：`C:\Users\Public\康复日程\`，内含：
 
 仓库内对应目录：`web/`。部署到固定 https 地址后 localStorage 才能长期保存，并可通过 service worker 离线使用。
 
-## 五、如何更新
+## 五、如何更新（2026-12-15 重新约定，务必照做）
+
+**部署结构**：仓库根目录 = GitHub Pages 站点（`index.html`/`sw.js`/`manifest.json`/`icon.svg`/`.nojekyll`），
+`web/` 是同一份的副本（PWA 版，多 manifest/SW 注册两行）。**两层都必须同步，只改一层会不一致。**
+
+⚠️ **不要用 `git subtree split --prefix=web` 推 main**——2026-12-15 这么做过一次，把远端整棵树
+（文档、`.nojekyll`、`rehab-reminder.ics`、`web/`）全覆盖掉了，只剩 4 个网页文件。已用本地 main 恢复。
+
+**正确流程**：
+
+```bash
+cd /home/sam/projects/recovery_master
+# 1. 改内容（改完别忘了同步根目录 ↔ web/）
+cp web/index.html index.html && cp web/sw.js sw.js
+cp web/manifest.json manifest.json && cp web/icon.svg icon.svg
+# 2. 递增 web/sw.js 里的 CACHE 版本（rehab-vN → vN+1）
+# 3. 提交
+git add -A && git commit -m "改了什么"
+# 4. 直接推 main（不要 subtree）
+git push origin main:main
+```
+
+**改了动作/日程要同步的三处**：`康复日程.html`、`web/index.html`、`index.html`（后两份是同一内容，`康复日程.html` 是不带 PWA 的独立版）。
+
+
 1. 方案内容改动 → 改 `足部劳损康复方案.md`
 2. 日程/动作改动 → 同时改 `康复日程.html` 与 `web/index.html`（两处 `BLOCKS_P1` / `REHAB_P2`），并递增 `web/sw.js` 的 `CACHE` 版本号；改完跑 `node -e` 做语法校验
 3. ICS 修改后需做行折叠（每行 ≤75 字节，中文按 UTF-8 3 字节计），否则严格解析器可能导入失败
