@@ -1,5 +1,5 @@
 /* 康复日程 service worker：离线可用 */
-var CACHE = 'rehab-v2';
+var CACHE = 'rehab-v3';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', function(e){
   self.skipWaiting();
