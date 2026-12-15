@@ -304,6 +304,28 @@
   }
   function activeOn(b,d){ var w=d.getDay(); return !!b.all || (b.days && b.days.indexOf(w)>=0); }
 
+
+  /* ============ 旧版打卡记录迁移 ============
+     2026-12-15 把 rehab 块拆成 postrun(5) + evening(10)，
+     旧的 state.rehab 数组按下表映射回来，避免历史打卡“消失”。 */
+  var LEGACY_REHAB_TO_POSTRUN = [4, 5, 6, null, 13];
+  var LEGACY_REHAB_TO_EVENING = [0, 1, 2, 3, 7, 8, 9, 10, 11, 12];
+  function migrateState(st){
+    if(!st || !st.rehab) return st;
+    var r = st.rehab;
+    if(!st.postrun){
+      st.postrun = LEGACY_REHAB_TO_POSTRUN.map(function(i){ return i===null ? false : !!r[i]; });
+    }
+    if(!st.evening){
+      st.evening = LEGACY_REHAB_TO_EVENING.map(function(i){ return !!r[i]; });
+    }
+    delete st.rehab;
+    return st;
+  }
+  function loadChk(d){
+    return migrateState(load("chk_"+iso(d), {}));
+  }
+
   /* ============ 存储提示 ============ */
   function renderStorageAlert(){
     var host = document.getElementById("storageAlert");
@@ -335,7 +357,7 @@
       note.innerHTML = "阶段二第 "+(di-P1_DAYS+1)+" 天：目标转为<b>离心力量重建</b>；仍禁止跑跳，直到完全无痛。";
     }
 
-    var state = load("chk_"+iso(d), {});
+    var state = loadChk(d);
     var wrap = document.getElementById("blocks");
     wrap.innerHTML = "";
     var total = 0, done = 0;
@@ -364,7 +386,7 @@
         ab.textContent = allDone ? "取消全选" : "全部完成";
         ab.addEventListener("click", function(ev){
           ev.stopPropagation();
-          var st = load("chk_"+iso(d), {});
+          var st = loadChk(d);
           st[b.id] = b.items.map(function(){ return !allDone; });
           save("chk_"+iso(d), st);
           renderToday();
@@ -381,7 +403,7 @@
         li.innerHTML = '<span class="box"></span><span class="nm">'+it[0]+'</span><span class="dose">'+(it[1]||"")+'</span>';
         li.addEventListener("click", function(){
           if (!on) return;
-          var st = load("chk_"+iso(d), {});
+          var st = loadChk(d);
           st[b.id] = st[b.id] || [];
           st[b.id][i] = !st[b.id][i];
           save("chk_"+iso(d), st);
