@@ -120,6 +120,7 @@
   <button data-tab="today" class="on">今日</button>
   <button data-tab="plan">全量计划</button>
   <button data-tab="log">打卡 / 备份</button>
+  <button data-tab="docs">文档</button>
 </div>
 
 <main>
@@ -178,6 +179,16 @@
     <h2>存储自检（出问题时告诉我这几行）</h2>
     <div class="card diag" id="diag"></div>
   </section>
+  <section id="tab-docs" class="hidden">
+    <h2>方案文档</h2>
+    <div class="card">
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/颈肩康复方案.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">颈肩康复方案</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">落枕 + 夹缝痛</span></div>
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/松解与恢复安排.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">松解与恢复安排</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">泡沫轴 + 一周恢复</span></div>
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/足部劳损康复方案.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">足部劳损康复方案</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">足底 / 胫骨 MTSS</span></div>
+      <div class="row"><a href="https://github.com/LrcCircuit/rehab/blob/main/康复套餐-合并版.md" target="_blank" rel="noopener" style="flex:1;color:#22d3ee;text-decoration:none">康复套餐（合并版）</a><span style="font-size:12px;color:#8b93a1;text-align:right;max-width:45%">每日动作 / 门槛</span></div>
+    </div>
+    <div class="note info">文档在 GitHub 上以排版形式打开（需联网）；打卡数据仍只存本机。</div>
+  </section>
 </main>
 
 <footer>数据只存在本机 · 加到主屏幕后请用同一浏览器打开</footer>
@@ -187,6 +198,8 @@
   "use strict";
   var START = "2026-11-27";
   var P1_DAYS = 14;
+  var NECK_START = "2026-12-11";
+  var NECK_ACUTE_DAYS = 3;
   var PREFIX = "rehab_";
 
   /* ============ 存储层：localStorage → sessionStorage → 内存 ============ */
@@ -237,39 +250,52 @@
   /* ============ 计划数据 ============ */
   var BLOCKS_P1 = [
     { id:"postrun", time:"跑后立刻（或训练结束后）", dur:"15–20 分钟 + 冰敷 10 分钟", freq:"每个跑步日", all:true, items:[
-      ["① 小腿等长（腿伸直，脚微下压）","20–30 秒 × 5"],
-      ["② 提踵·离心（平地做，不站台阶、不顶到最高点；起 2 秒 / 顶点停 1 秒 / 落 3 秒）","15 次 × 3"],
-      ["③ 胫骨后肌弹力带勾脚","15 次 × 3 / 侧"],
-      ["④ 平板支撑","40 秒 × 3"],
-      ["⑤ 冰敷：胫骨内侧 + 前脚掌（走路多时）+ 抬高患足","10 分钟（最后做，别省）"]
-    ]},
+          ["① 小腿等长（腿伸直，脚微下压）","20–30 秒 × 5"],
+          ["② 提踵·离心（平地做，不站台阶、不顶到最高点；起 2 秒 / 顶点停 1 秒 / 落 3 秒）","15 次 × 3"],
+          ["③ 胫骨后肌弹力带勾脚","15 次 × 3 / 侧"],
+          ["④ 平板支撑","40 秒 × 3"],
+          ["⑤ 冰敷：胫骨内侧 + 前脚掌（走路多时）+ 抬高患足","10 分钟（最后做，别省）"]
+        ]},
     { id:"strength", time:"周一 / 周四 · 跑后接在高强度块之后", dur:"20 分钟", freq:"周一 / 周四", days:[1,4], items:[
-      ["热身：臀桥","15 次"],
-      ["热身：蚌式开合","12 次 / 侧"],
-      ["热身：死虫","10 次 / 侧"],
-      ["保加利亚分腿蹲","10 次 × 3 / 侧"],
-      ["单腿罗马尼亚硬拉（可扶墙）","10 次 × 3 / 侧"],
-      ["侧向弓步（可加弹力带）","10 次 × 3 / 侧"],
-      ["收尾：髋屈肌拉伸 + 小腿拉伸","45 秒 / 侧"]
-    ]},
+          ["热身：臀桥","15 次"],
+          ["热身：蚌式开合","12 次 / 侧"],
+          ["热身：死虫","10 次 / 侧"],
+          ["保加利亚分腿蹲","10 次 × 3 / 侧"],
+          ["单腿罗马尼亚硬拉（可扶墙）","10 次 × 3 / 侧"],
+          ["侧向弓步（可加弹力带）","10 次 × 3 / 侧"],
+          ["收尾：髋屈肌拉伸 + 小腿拉伸","45 秒 / 侧"]
+        ]},
     { id:"evening", time:"晚间（睡前 1–2 小时）", dur:"15 分钟", freq:"每天", all:true, items:[
-      ["① 踝泵（热身/促回流）","20 次"],
-      ["② 足趾张开-并拢","10 次 × 2"],
-      ["③ 短足练习（抬到中立，不内翻）+ 大脚趾根部压地","各 5 秒 × 10"],
-      ["④ 大脚趾抗阻外展（对抗拇外翻）","10–12 次 × 2"],
-      ["⑤ 臀中肌侧向走（弹力带套踝上方，半蹲位，脚尖朝前）","3 × 12 步 / 侧"],
-      ["⑥ 蚌式开合","15 次 × 2 / 侧"],
-      ["⑦ 臀桥","12 次 × 2"],
-      ["⑧ 单腿平衡（睁眼→闭眼，不塌也不翻）","30 秒 × 2 / 侧（左脚多练）"],
-      ["⑨ 小腿拉伸（直腿 + 屈膝）","30 秒 × 2 / 侧"],
-      ["⑩ 足底轻滚（避开前掌痛点与拇囊）","1–2 分钟 / 侧"]
-    ]},
+          ["① 踝泵（热身/促回流）","20 次"],
+          ["② 足趾张开-并拢","10 次 × 2"],
+          ["③ 短足练习（抬到中立，不内翻）+ 大脚趾根部压地","各 5 秒 × 10"],
+          ["④ 大脚趾抗阻外展（对抗拇外翻）","10–12 次 × 2"],
+          ["⑤ 臀中肌侧向走（弹力带套踝上方，半蹲位，脚尖朝前）","3 × 12 步 / 侧"],
+          ["⑥ 蚌式开合","15 次 × 2 / 侧"],
+          ["⑦ 臀桥","12 次 × 2"],
+          ["⑧ 单腿平衡（睁眼→闭眼，不塌也不翻）","30 秒 × 2 / 侧（左脚多练）"],
+          ["⑨ 小腿拉伸（直腿 + 屈膝）","30 秒 × 2 / 侧"],
+          ["⑩ 足底轻滚（避开前掌痛点与拇囊）","1–2 分钟 / 侧"]
+        ]},
     { id:"eval", time:"周日 21:00 · 评估", dur:"2 分钟", freq:"周日", days:[0], items:[
-      ["记录按压痛 0–10",""],
-      ["记录跑步中疼痛 0–10",""],
-      ["记录跑步次日晨起按压痛",""],
-      ["记录跳跃测试（单腿 10 次）","不疼 / 酸痛 / 疼"]
-    ]}
+          ["记录按压痛 0–10",""],
+          ["记录走路痛 0–10",""],
+          ["记录下楼痛 0–10",""],
+          ["记录跳跃痛（单腿 10 次）","不疼 / 酸痛 / 疼"],
+          ["记录晨起第一步痛","无 / 轻 / 明显"],
+          ["记录跑步次日晨起按压痛 0–10",""]
+        ]},
+    { id:"neck_acute", time:"颈肩 · 落枕急性期", dur:"10 分钟 + 热敷 10 分钟", freq:"每天（前 3 天）", range:[0,2], items:[
+          ["① 温热敷：后颈到肩膀上缘（不烫不红肿才用热）","10–15 分钟 × 2–3"],
+          ["② 坐位耸肩—沉肩节律（耸肩吸气 / 沉肩呼气）","10 次 × 3–4 组"],
+          ["③ 无痛范围主动点头（不进痛区，不甩头）","10 次 × 3–4 组"],
+          ["④ 等长收缩放松（转头最痛侧，2–3 成力 5 秒）","每侧 3 次 × 1–2"] ]},
+    { id:"neck", time:"颈肩 · 恢复期", dur:"15 分钟", freq:"每天", range:[3,null], items:[
+          ["① 坐姿收下巴（深颈屈肌，保持 5 秒）","10 次 × 2"],
+          ["② 肩胛后缩下沉（夹缝区发力，不耸肩）","10 次 × 2"],
+          ["③ 椅子胸椎伸展（只动胸椎段，不塌腰）","10 次 × 2"],
+          ["④ 门框胸小肌牵伸","30 秒 × 2 / 侧"],
+          ["⑤ 上斜方肌/肩胛提肌牵伸（固定肩，侧屈+微收下巴）","30 秒 × 2 / 侧"] ]}
   ];
 
   var REHAB_P2 = [
@@ -302,10 +328,18 @@
     REHAB_P2.forEach(function(b){ p2[b.id] = b; });
     return BLOCKS_P1.map(function(b){ return p2[b.id] || b; });
   }
-  function activeOn(b,d){ var w=d.getDay(); return !!b.all || (b.days && b.days.indexOf(w)>=0); }
+  function activeOn(b,d){
+    if (b.range){
+      var nstart = parseISO(NECK_START);
+      var off = Math.floor((parseISO(iso(d)) - nstart)/86400000);
+      if (off < b.range[0]) return false;
+      if (b.range[1] != null && off > b.range[1]) return false;
+      return true;
+    }
+    var w=d.getDay(); return !!b.all || (b.days && b.days.indexOf(w)>=0);
+  }
 
-
-  /* ============ 旧版打卡记录迁移 ============
+  /* ============ 旧打卡记录迁移 ============
      2026-12-15 把 rehab 块拆成 postrun(5) + evening(10)，
      旧的 state.rehab 数组按下表映射回来，避免历史打卡“消失”。 */
   var LEGACY_REHAB_TO_POSTRUN = [4, 5, 6, null, 13];
@@ -355,6 +389,13 @@
       note.innerHTML = "阶段一第 "+(di+1)+"/"+P1_DAYS+" 天：目标是<b>减负 + 等长 + 冰敷</b>，不跑不跳；右脚步行减半。";
     } else {
       note.innerHTML = "阶段二第 "+(di-P1_DAYS+1)+" 天：目标转为<b>离心力量重建</b>；仍禁止跑跳，直到完全无痛。";
+    }
+    var nstart = parseISO(NECK_START);
+    var ndi = Math.floor((parseISO(iso(d)) - nstart)/86400000);
+    if (ndi >= 0 && ndi < NECK_ACUTE_DAYS){
+      note.innerHTML += "<br>颈肩：落枕急性期第 "+(ndi+1)+"/"+NECK_ACUTE_DAYS+" 天——只做热敷/耸肩沉肩/无痛点头/等长收缩，停平板。";
+    } else if (ndi >= NECK_ACUTE_DAYS){
+      note.innerHTML += "<br>颈肩：恢复期第 "+(ndi-NECK_ACUTE_DAYS+1)+" 天——每天 15 分钟 5 动作，见「颈肩·恢复期」块。";
     }
 
     var state = loadChk(d);
@@ -450,7 +491,7 @@
     }
     tbl("阶段一 · 第 1–"+P1_DAYS+" 天（急性期）", BLOCKS_P1, intro);
     tbl("阶段二 · 第 "+(P1_DAYS+1)+" 天起（力量重建期）",
-        REHAB_P2.concat(BLOCKS_P1.filter(function(b){return b.id==="strength"||b.id==="eval";})), rest);
+        REHAB_P2.concat(BLOCKS_P1.filter(function(b){return b.id==="strength"||b.id==="eval"||b.id==="neck_acute"||b.id==="neck";})), rest);
 
     var h2 = document.createElement("h2"); h2.textContent = "阶段三 · 回归门槛（全部满足才可跑）"; rest.appendChild(h2);
     var c = document.createElement("div"); c.className = "card";
@@ -614,7 +655,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function(x){
         x.classList.toggle("on", x===b);
       });
-      ["today","plan","log"].forEach(function(t){
+      ["today","plan","log","docs"].forEach(function(t){
         document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab);
       });
       if (b.dataset.tab === "log") renderDiag();

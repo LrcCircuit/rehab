@@ -12,11 +12,13 @@
 |---|---|
 | `康复套餐-合并版.md` | 与 `train_project/REHAB.md` 同步的合并版康复套餐（每日动作/进阶/门槛/就医） |
 | `足部劳损康复方案.md` | 主方案：定性/鉴别诊断、风险分级、急性期、三阶段训练、每日日程、就医指征 |
-| `康复日程.html` | 手机端单页应用：今日打卡勾选、自动阶段切换、打卡记录、复制摘要（localStorage 本地存储，无网络依赖） |
+| `康复日程.html` | 手机端单页应用：今日打卡勾选、自动阶段切换、打卡记录、复制摘要（localStorage 本地存储，无网络依赖）；含足部 rehab + 颈肩 neck 两块 + 「文档」标签页 |
 | `web/` | PWA 部署目录（GitHub Pages）：`index.html` + `sw.js` + `manifest.json` + `icon.svg`，与 `康复日程.html` 内容同步 |
 | `康复提醒.ics` | 日历文件：8 个重复事件 + 系统级提醒，导入手机日历即可 |
 | `面瘫康复档案.md` | 面神经麻痹（倾向 Bell 麻痹）咨询档案：急性期处理、训练动作清单、遗传/机理/预防、面诊检查与提问清单、待补充信息 |
 | `手部震颤咨询档案.md` | 第二个咨询对象（36 岁男性）：面部蚁走感 + 双侧动作性震颤；倾向生理性震颤增强，待头颈 MRI 排除器质性 |
+| `颈肩康复方案.md` | 颈肩方案：急性落枕（上斜方肌/肩胛提肌痉挛）+ 肩胛骨内侧"夹缝"痛；含急性期/恢复期/睡眠/回归跑步，替代合并版第十节上半身慢线 |
+| `松解与恢复安排.md` | 松解/恢复：泡沫轴三步进阶、跑前跑后休息日安排、光滑 vs 狼牙棒、激痛点按压剂量、红线 |
 
 ## 三、关键设置
 
@@ -34,33 +36,28 @@ Windows 侧：`C:\Users\Public\康复日程\`，内含：
 
 仓库内对应目录：`web/`。部署到固定 https 地址后 localStorage 才能长期保存，并可通过 service worker 离线使用。
 
-## 五、如何更新（2026-12-15 重新约定，务必照做）
+## 五、如何更新（2026-12-15 统一约定）
 
 **部署结构**：仓库根目录 = GitHub Pages 站点（`index.html`/`sw.js`/`manifest.json`/`icon.svg`/`.nojekyll`），
-`web/` 是同一份的副本（PWA 版，多 manifest/SW 注册两行）。**两层都必须同步，只改一层会不一致。**
+`web/` 是同一份的副本（PWA 版，多 manifest/SW 注册两行）。**两层必须同步，只改一层会不一致。**
 
 ⚠️ **不要用 `git subtree split --prefix=web` 推 main**——2026-12-15 这么做过一次，把远端整棵树
-（文档、`.nojekyll`、`rehab-reminder.ics`、`web/`）全覆盖掉了，只剩 4 个网页文件。已用本地 main 恢复。
+（文档、`.nojekyll`、`rehab-reminder.ics`、`web/`、颈肩方案、松解文档等）全覆盖掉了。
+另外 **不要把同一仓库克隆到多个目录**（`recovery_master` 与 `recovery_jianjin/rehab_repo` 曾各改一半，分叉后互相覆盖）。
 
 **正确流程**：
 
 ```bash
-cd /home/sam/projects/recovery_master
-# 1. 改内容（改完别忘了同步根目录 ↔ web/）
-cp web/index.html index.html && cp web/sw.js sw.js
-cp web/manifest.json manifest.json && cp web/icon.svg icon.svg
-# 2. 递增 web/sw.js 里的 CACHE 版本（rehab-vN → vN+1）
-# 3. 提交
-git add -A && git commit -m "改了什么"
-# 4. 直接推 main（不要 subtree）
-git push origin main:main
+cd /home/sam/rehab   # 顶层统一仓库（原 projects/recovery_master）
+# 1. 改内容
+# 2. 同步三处 HTML：index.html / web/index.html / 康复日程.html
+python3 tools/sync_site.py        # 可选：一键同步
+# 3. 递增 sw.js 与 web/sw.js 的 CACHE（rehab-vN → vN+1）
+# 4. 提交 + 直接推 main（不要 subtree）
+git add -A && git commit -m "改了什么" && git push origin main:main
 ```
 
-**改了动作/日程要同步的三处**：`康复日程.html`、`web/index.html`、`index.html`（后两份是同一内容，`康复日程.html` 是不带 PWA 的独立版）。
-
-
-1. 方案内容改动 → 改 `足部劳损康复方案.md`
-2. 日程/动作改动 → 同时改 `康复日程.html` 与 `web/index.html`（两处 `BLOCKS_P1` / `REHAB_P2`），并递增 `web/sw.js` 的 `CACHE` 版本号；改完跑 `node -e` 做语法校验
+**规定（2026-12-11 起）**：任何康复方案里新增/改动的动作，必须同步进打卡（`BLOCKS_P1` / `REHAB_P2`）。
 3. ICS 修改后需做行折叠（每行 ≤75 字节，中文按 UTF-8 3 字节计），否则严格解析器可能导入失败
 
 ## 五之二、日程结构（2026-12-03 重构：康复动作合并到一次）
@@ -72,6 +69,10 @@ git push origin main:main
 | `rehab` | 每天固定一次（建议晚饭后） | **25 分钟 + 冰敷 10–15 分钟** | 每天 | ① 踝泵 → ② 足趾 → ③ 短足 → ④ 拇趾抗阻 → ⑤ 小腿等长 → ⑥ **提踵离心** → ⑦ 胫骨后肌 → ⑧ 髋外展 → ⑨ 蚌式 → ⑩ 臀桥 → ⑪ 单腿平衡 → ⑫ 小腿拉伸 → ⑬ 足底滚 → ⑭ **冰敷收尾** |
 | `strength` | 周一 / 周四 20:00 | 30 分钟 | 周一、周四 | 臀桥/蚌式/死虫热身 → 保加利亚蹲 → 单腿硬拉 → 侧向弓步 → 平板 → 收尾拉伸（**不含提踵**） |
 | `eval` | 周日 21:00 | 2 分钟 | 周日 | 按压/走路/下楼/跳跃四个疼痛分 + 晨起第一步痛 |
+| `neck_acute` | 颈肩落枕急性期（前 3 天，`range:[0,2]`） | 10 分钟 + 热敷 10 分钟 | 每天 | ① 热敷 → ② 耸肩沉肩 → ③ 无痛点头 → ④ 等长收缩放松 |
+| `neck` | 颈肩恢复期（第 4 天起，`range:[3,null]`） | 15 分钟 | 每天 | ① 收下巴 → ② 肩胛后缩 → ③ 胸椎伸展 → ④ 门框胸小肌 → ⑤ 上斜方肌牵伸 |
+
+**新增 `range` 字段**：块可带 `range:[起,止]`（距 `NECK_START` 的天数，止可 `null` 表开放），用于按日期自动切换急性/恢复期；`activeOn` 已支持。`NECK_START` / `NECK_ACUTE_DAYS` 定义在脚本顶部。
 
 **阶段二（第 15 天起）**：`rehab` 自动替换为 `REHAB_P2`——单腿提踵、屈膝提踵、台阶下踏控制、单腿臀桥、单腿硬拉。
 
@@ -100,6 +101,13 @@ git push origin main:main
 - 倾向：生理性震颤增强（咖啡因+焦虑）；帕金森/典型 ET/甲亢/糖尿病依据不足
 - 待办：减咖啡因观察 2～4 周；神经内科（运动障碍方向）查体 + 头颈 MRI + 肌电图
 - 安全红线：突然加重/单侧无力/言语含糊/复视/眩晕/吞咽困难 → 急诊
+
+## 六·四、颈肩病情要点（2026-12-11）
+- 诊断：急性落枕（上斜方肌/肩胛提肌痉挛）；慢性底子为含胸圆肩 + 胸椎伸展受限 + 头前伸（深颈屈肌无力、中下斜方/菱形肌被拉长无力）
+- 关键阴性：无手臂放射/麻木/无力，深呼吸不痛 → 暂排除神经根与胸膜/肋间问题
+- 起病：12-11 晨起；与跑步 MTSS 伤停并行，跑步回归仍由 REHAB.md 第八节 6 门槛决定
+- 红线：手臂/手指放射麻木无力、发热+颈强直、静息痛进行性加重、外伤 → 就医
+- 完整方案见 `颈肩康复方案.md`（急性期 4 件套 → 恢复期每日 15 分钟 5 动作 → 睡眠枕头 → 回归进度表）
 
 ## 七、已知限制
 - WSL2 环境，手机无法直连本地 HTTP 服务；需部署到公网静态托管（GitHub Pages / Gitee Pages）
